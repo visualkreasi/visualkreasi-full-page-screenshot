@@ -93,6 +93,40 @@ pages['/long45000'] = longPage(45000);
 pages['/app'] = '<!doctype html><html><head><title>App</title><style>html,body{margin:0;height:100%;overflow:hidden}'
   + '#bar{height:80px;background:rgb(255,0,255)}#main{position:absolute;top:80px;left:40px;right:40px;bottom:0;overflow:auto}</style></head><body>'
   + '<div id="bar"></div><div id="main"><div style="position:relative;height:5000px">' + stripes(5000) + '</div></div></body></html>';
+// Scroll story page, 8000 px, the patterns of pages made with GSAP ScrollTrigger and reveal
+// animations (measured on visualkreasi.com):
+// - 1000-4000: a stage as large as the viewport (green) pinned by a script: fixed while the
+//   page scrolls from 1000 to 4000 - innerHeight, before and after in the page. Every row of
+//   1000-4000 must show it.
+// - an element (orange, x 600-800) at 500-600, fixed while scrolled 2000-3000 (hidden like any
+//   fixed element), then placed at 5500-5600: it must be visible there.
+// - 4100-5950: 30 px blocks every 50 px (purple, x 0-500) shown by an IntersectionObserver
+//   once 30 % of a block is inside the viewport minus its bottom 10 %, like framer-motion
+//   whileInView. Every block must be shown, also at the bottom edge of a captured screen.
+// - 6000-8000: a sticky stage as large as the viewport (teal) in a 2000 px box. Every row of
+//   6000-8000 must show it.
+const GREEN = [60, 220, 0];
+const ORANGE = [255, 128, 0];
+const PURPLE = [120, 0, 200];
+const TEAL = [0, 128, 128];
+let revealBlocks = '';
+for (let top = 4100; top < 5950; top += 50) {
+  revealBlocks += '<div class="reveal" style="position:absolute;left:0;width:500px;top:' + top + 'px;height:30px;background:rgb(120,0,200);opacity:0"></div>';
+}
+pages['/story'] = '<!doctype html><html><head><title>Story</title><style>body{margin:0}</style></head><body>'
+  + '<div style="position:relative;height:8000px">' + stripes(8000)
+  + '<div style="position:absolute;left:0;right:0;top:1000px;height:3000px"><div id="stage" style="position:absolute;left:0;top:0;width:100vw;height:100vh;background:rgb(60,220,0)"></div></div>'
+  + revealBlocks
+  + '<div style="position:absolute;left:0;right:0;top:6000px;height:2000px"><div id="stage2" style="position:sticky;top:0;height:100vh;background:rgb(0,128,128)"></div></div>'
+  + '</div>'
+  + '<div id="drop" style="position:absolute;left:600px;top:500px;width:200px;height:100px;background:rgb(255,128,0);z-index:5"></div>'
+  + '<script>function place(){var s=scrollY,st=document.getElementById("stage"),len=3000-innerHeight,d=document.getElementById("drop");'
+  + 'if(s<1000){st.style.position="absolute";st.style.top="0px"}else if(s<1000+len){st.style.position="fixed";st.style.top="0px"}else{st.style.position="absolute";st.style.top=len+"px"}'
+  + 'if(s<=2000){d.style.position="absolute";d.style.top="500px"}else if(s<=3000){d.style.position="fixed";d.style.top="100px"}else{d.style.position="absolute";d.style.top="5500px"}}'
+  + 'addEventListener("scroll",place);place();'
+  + 'var io=new IntersectionObserver(function(list){list.forEach(function(e){if(e.intersectionRatio>=0.3){e.target.style.opacity="1";io.unobserve(e.target)}})},{threshold:[0,0.3,1],rootMargin:"0px 0px -10% 0px"});'
+  + 'document.querySelectorAll(".reveal").forEach(function(e){io.observe(e)});</script>'
+  + '</body></html>';
 pages['/short'] = '<!doctype html><html><head><title>Short</title><style>html,body{margin:0;background:rgb(10,200,30)}</style></head><body><div style="height:300px"></div></body></html>';
 
 let requests = [];
@@ -443,6 +477,33 @@ function expectedLong(row, x, scale, width) {
   return stripeColor(Math.floor(y / 100));
 }
 
+// Expected color of picture row r of the scroll story page in column x, or null near an edge.
+function expectedStory(row, x, scale) {
+  const y = row / scale;
+  const cssX = x / scale;
+  const near = function (edge) { return Math.abs(y - edge) * scale <= 1.5; };
+  const edges = [500, 600, 1000, 4000, 5500, 5600, 6000];
+  for (let top = 4100; top < 5950; top += 50) {
+    edges.push(top, top + 30);
+  }
+  if (near(Math.round(y / 100) * 100) || edges.some(near)) {
+    return null;
+  }
+  if (y >= 1000 && y < 4000) {
+    return GREEN;
+  }
+  if (y >= 6000) {
+    return TEAL;
+  }
+  if (cssX >= 600 && cssX < 800 && ((y >= 500 && y < 600) || (y >= 5500 && y < 5600))) {
+    return ORANGE;
+  }
+  if (cssX < 500 && y >= 4100 && y < 5950 && (y - 4100) % 50 < 30) {
+    return PURPLE;
+  }
+  return stripeColor(Math.floor(y / 100));
+}
+
 // Checks every row of the joined picture in several columns. Returns a list of problems.
 function checkRows(files, height, expected, columns) {
   const problems = [];
@@ -647,9 +708,41 @@ try {
       check('long page: nothing left in the extension database after the result opened', function () { assert.equal(left, 0); });
       // Reloading the result tab: the screenshot is gone.
       await cdp.send('Page.reload', {}, result.session);
+      // The old document still answers right after the reload command; give the reload time first.
       await sleep(800);
-      const reloaded = await evaluate(cdp, result.session, 'document.body.dataset.state');
+      let reloaded = '';
+      for (let i = 0; i < 100 && reloaded === ''; i++) {
+        await sleep(100);
+        reloaded = await evaluate(cdp, result.session, "document.body && document.body.dataset.state ? document.body.dataset.state : ''").catch(function () { return ''; });
+      }
       check('long page: reloaded result tab says the screenshot is gone', function () { assert.equal(reloaded, 'gone'); });
+      await closeTarget(cdp, result.targetId);
+      await closeTarget(cdp, page.targetId);
+    }
+
+    // ---- Scroll story: pinned stage, element fixed for a while, reveal on scroll, sticky stage ----
+    {
+      const page = await openPage(cdp, url('/story'));
+      const view = await evaluate(cdp, page.session, '({w: document.documentElement.clientWidth})');
+      const result = await captureAndOpen(cdp, worker, url('/story'));
+      const files = await downloadAll(cdp, result);
+      const after = await evaluate(cdp, page.session, "({y: scrollY, sticky: document.getElementById('stage2').getAttribute('style')})");
+      const width = Math.round(view.w * scaleFactor);
+      const height = Math.round(8000 * scaleFactor);
+      check('scroll story: one PNG of ' + width + ' x ' + height + ' (' + result.ms + ' ms)', function () {
+        assert.equal(result.state, 'ready');
+        assert.equal(files.length, 1);
+        assert.equal(files[0].png.width, width);
+        assert.equal(files[0].png.height, height);
+      });
+      const columns = [5, Math.round(300 * scaleFactor), Math.round(700 * scaleFactor), width - 3];
+      check('scroll story: pinned stage and sticky stage in every row of their part, element shown again after being fixed, every reveal block shown', function () {
+        assert.deepEqual(checkRows(files, height, function (r, x) { return expectedStory(r, x, scaleFactor); }, columns), []);
+      });
+      check('scroll story: page restored (scroll 0, sticky stage style)', function () {
+        assert.equal(after.y, 0);
+        assert.equal(after.sticky, 'position:sticky;top:0;height:100vh;background:rgb(0,128,128)');
+      });
       await closeTarget(cdp, result.targetId);
       await closeTarget(cdp, page.targetId);
     }
@@ -764,7 +857,13 @@ try {
           }
         }
         const session = (await cdp.send('Target.attachToTarget', { targetId: target.targetId, flatten: true })).result.sessionId;
-        await sleep(300);
+        // The result tab shows its state once its script has read the record; wait for it.
+        for (let i = 0; i < 100; i++) {
+          if (await evaluate(cdp, session, "Boolean(document.body && document.body.dataset.state)").catch(function () { return false; })) {
+            break;
+          }
+          await sleep(100);
+        }
         const shown = await evaluate(cdp, session, "({state: document.body.dataset.state, text: document.getElementById('error-text').textContent})");
         check(address.replace(worker.extensionId, '<this extension>') + ': result tab explains it cannot be captured', function () {
           assert.equal(shown.state, 'error');
@@ -798,7 +897,13 @@ try {
         }
         const target = (await resultTargets(cdp, worker)).find(function (t) { return !known.has(t.targetId); });
         const session = (await cdp.send('Target.attachToTarget', { targetId: target.targetId, flatten: true })).result.sessionId;
-        await sleep(300);
+        // The result tab shows its state once its script has read the record; wait for it.
+        for (let i = 0; i < 100; i++) {
+          if (await evaluate(cdp, session, "Boolean(document.body && document.body.dataset.state)").catch(function () { return false; })) {
+            break;
+          }
+          await sleep(100);
+        }
         const shown = await evaluate(cdp, session, "({state: document.body.dataset.state, text: document.getElementById('error-text').textContent})");
         const expected = {
           'resized': 'The capture stopped because the window or the page area changed size. Try again without resizing the window.',
@@ -840,7 +945,13 @@ try {
         await cdp.send('Target.activateTarget', { targetId: page.targetId });
         const target = (await resultTargets(cdp, worker)).find(function (t) { return !known.has(t.targetId); });
         const session = (await cdp.send('Target.attachToTarget', { targetId: target.targetId, flatten: true })).result.sessionId;
-        await sleep(300);
+        // The result tab shows its state once its script has read the record; wait for it.
+        for (let i = 0; i < 100; i++) {
+          if (await evaluate(cdp, session, "Boolean(document.body && document.body.dataset.state)").catch(function () { return false; })) {
+            break;
+          }
+          await sleep(100);
+        }
         const shown = await evaluate(cdp, session, "({state: document.body.dataset.state, text: document.getElementById('error-text').textContent})");
         const after = await evaluate(cdp, page.session, RESTORE_STATE);
         check('second capture while one runs is refused', function () { assert.equal(second, false); });
