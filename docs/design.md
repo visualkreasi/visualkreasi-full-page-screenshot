@@ -91,6 +91,10 @@ sharing, Firefox (this version).
   the result tab takes it and deletes it in one transaction. Leftovers (a result tab that never
   opened) are deleted at the next capture once older than 10 minutes, and at browser start. The
   result tab keeps the picture in memory only, so a reload shows "not available".
+- **Opening the result tab:** the browser refuses `tabs.create` while the user holds the mouse on
+  the tab strip ("Tabs cannot be edited right now (user may be dragging a tab)", seen in the
+  service worker console of Brave 159 when another tab was clicked during a capture: no result
+  tab opened). The extension tries again every 200 ms for up to one minute.
 - **Download and copy** without the `downloads` and `clipboardWrite` permissions: an `<a download>`
   link to a blob URL, and `navigator.clipboard.write` with a `ClipboardItem` inside the click.
 - **Error messages** are chosen from the tab's address at the time of the click: browser and
