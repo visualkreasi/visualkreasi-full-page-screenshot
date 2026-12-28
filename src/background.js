@@ -17,6 +17,8 @@ const PAGE_CSS = 'html{scrollbar-width:none!important;scroll-behavior:auto!impor
 const CAPTURE_INTERVAL_MS = Math.ceil(1000 / chrome.tabs.MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND) + 50;
 // Least time between scrolling and capturing, for lazy images and scroll handlers.
 const SETTLE_MS = 150;
+const RESULT_RETRY_MS = 200;
+const RESULT_ATTEMPTS = 300;
 const BADGE_COLOR = '#171412';
 const BADGE_TEXT_COLOR = '#fda403';
 
@@ -262,12 +264,26 @@ async function capture(tab) {
     await setBadge(tab.id, '');
   }
   await saveCapture(record);
-  try {
-    const source = await chrome.tabs.get(tab.id);
-    await chrome.tabs.create({ url: chrome.runtime.getURL('result.html#' + id), windowId: source.windowId, index: source.index + 1, openerTabId: source.id });
-  } catch (error) {
-    // The page's tab is gone: open the result in the current window instead.
-    await chrome.tabs.create({ url: chrome.runtime.getURL('result.html#' + id) });
+  // The browser refuses to open a tab while the user holds the mouse on the tab strip: "Tabs
+  // cannot be edited right now (user may be dragging a tab)." (measured in Brave 159 when
+  // another tab was clicked during a capture). Try again every RESULT_RETRY_MS, at most
+  // RESULT_ATTEMPTS times (one minute).
+  for (let attempt = 1; attempt <= RESULT_ATTEMPTS; attempt++) {
+    const source = await chrome.tabs.get(tab.id).catch(function () { return null; });
+    try {
+      if (source !== null) {
+        await chrome.tabs.create({ url: chrome.runtime.getURL('result.html#' + id), windowId: source.windowId, index: source.index + 1, openerTabId: source.id });
+      } else {
+        // The page's tab is gone: open the result in the current window instead.
+        await chrome.tabs.create({ url: chrome.runtime.getURL('result.html#' + id) });
+      }
+      return;
+    } catch (error) {
+      if (attempt === RESULT_ATTEMPTS) {
+        throw error;
+      }
+      await sleep(RESULT_RETRY_MS);
+    }
   }
 }
 
