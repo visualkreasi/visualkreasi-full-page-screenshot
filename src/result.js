@@ -8,6 +8,7 @@ const ERROR_MESSAGES = {
   'restricted': 'errorRestricted',
   'blocked': 'errorBlocked',
   'switched': 'errorSwitched',
+  'hidden': 'errorHidden',
   'resized': 'errorResized',
   'pinch-zoom': 'errorPinchZoom',
   'navigated': 'errorNavigated',

@@ -108,6 +108,9 @@
   "errorSwitched": {
     "message": "The capture stopped because another tab came to the front. Keep the page in front until the screenshot opens, then try again."
   },
+  "errorHidden": {
+    "message": "The capture stopped because the page was hidden, for example because the window was minimized. Keep the page visible until the screenshot opens, then try again."
+  },
   "errorResized": {
     "message": "The capture stopped because the window or the page area changed size. Try again without resizing the window."
   },

@@ -270,9 +270,9 @@
     const step = Math.max(1, Math.floor(viewHeight / 2));
     let y = 0;
     for (;;) {
-      // A tab in the background paints no frames; the capture would stop there anyway.
-      if (document.visibilityState === 'hidden') {
-        return { error: 'switched' };
+      // A hidden page (another tab in front, a minimized window) paints no new frames.
+      if (document.visibilityState !== 'visible') {
+        return { error: 'hidden' };
       }
       const total = container !== null ? container.scrollHeight : root.scrollHeight;
       const last = Math.max(0, Math.min(total, limit) - viewHeight);
@@ -308,7 +308,14 @@
     const view = viewport();
     const reached = container !== null ? container.scrollTop : window.scrollY;
     const box = container !== null ? containerBox(container) : null;
-    return Object.assign({ y: reached, box: box }, view);
+    return Object.assign({ y: reached, box: box, visible: document.visibilityState === 'visible' }, view);
+  }
+
+  // A hidden page (another tab in front, a minimized window) is not painted again: a capture
+  // then returns an old frame (measured in Brave 159: minimizing the window during a capture
+  // gave a picture with 5,553 wrong rows of 12,000).
+  function visibility() {
+    return { visible: document.visibilityState === 'visible' };
   }
 
   function restore() {
@@ -353,7 +360,7 @@
   }
 
   Object.defineProperty(globalThis, 'vkFullPageScreenshot', {
-    value: Object.freeze({ prepare: prepare, visit: visit, scrollTo: scrollTo, restore: restore }),
+    value: Object.freeze({ prepare: prepare, visit: visit, scrollTo: scrollTo, visibility: visibility, restore: restore }),
     writable: false,
     configurable: false,
   });

@@ -106,6 +106,9 @@
   "errorSwitched": {
     "message": "Penangkapan berhenti karena tab lain dibuka di depan. Biarkan halaman tetap di depan sampai screenshot terbuka, lalu coba lagi."
   },
+  "errorHidden": {
+    "message": "Penangkapan berhenti karena halaman tidak terlihat, misalnya karena jendela di-minimize. Biarkan halaman tetap terlihat sampai screenshot terbuka, lalu coba lagi."
+  },
   "errorResized": {
     "message": "Penangkapan berhenti karena ukuran jendela atau area halaman berubah. Coba lagi tanpa mengubah ukuran jendela."
   },

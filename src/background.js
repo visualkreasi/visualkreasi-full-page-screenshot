@@ -100,6 +100,9 @@ async function captureTiles(tab, info, plan) {
       || step.box.width !== info.box.width || step.box.height !== info.box.height)) {
       throw new CaptureError('resized');
     }
+    if (step.visible !== true) {
+      throw new CaptureError('hidden');
+    }
     await sleep(Math.max(SETTLE_MS, lastCapture + CAPTURE_INTERVAL_MS - Date.now()));
     const current = await chrome.tabs.get(tab.id);
     if (!current.active || current.windowId !== tab.windowId) {
@@ -116,6 +119,12 @@ async function captureTiles(tab, info, plan) {
     const after = await chrome.tabs.get(tab.id);
     if (!after.active || after.windowId !== tab.windowId) {
       throw new CaptureError('switched');
+    }
+    // The page must still be painted after the capture; otherwise the capture can be an old
+    // frame (see visibility in page.js).
+    const seen = await callPage(tab.id, 'visibility', []);
+    if (seen.visible !== true) {
+      throw new CaptureError('hidden');
     }
     tiles.push({ y: step.y, blob: dataUrlToBlob(dataUrl) });
     await setBadge(tab.id, Math.min(99, Math.round((i + 1) / plan.positions.length * 100)) + '%');
@@ -235,6 +244,13 @@ async function capture(tab) {
     record.mode = info.mode;
   } catch (error) {
     record.error = error instanceof CaptureError ? error.code : 'failed';
+    // A page is also hidden when another tab came to the front: say that instead.
+    if (record.error === 'hidden') {
+      const current = await chrome.tabs.get(tab.id).catch(function () { return null; });
+      if (current !== null && (!current.active || current.windowId !== tab.windowId)) {
+        record.error = 'switched';
+      }
+    }
     record.detail = error instanceof CaptureError ? error.detail : String(error && error.message ? error.message : error);
   } finally {
     if (injected) {
