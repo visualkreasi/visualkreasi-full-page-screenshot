@@ -1,6 +1,7 @@
 // Injected into the page only when the user starts a capture (activeTab), in the extension's
-// isolated world. It scrolls the page, hides fixed elements after the first tile, turns sticky
-// elements into normal ones so they are not repeated, and restores everything afterwards.
+// isolated world. It scrolls through the page once, then screen by screen; hides fixed elements
+// after the first tile, turns sticky elements into normal ones so they are not repeated, and
+// restores everything afterwards.
 // It reads layout only (sizes, positions, computed position values), never page text, and
 // sends nothing anywhere: the background calls the functions below and gets numbers back.
 (function () {
@@ -255,6 +256,41 @@
     return Object.assign({ mode: 'viewport', total: view.viewHeight }, view);
   }
 
+  // Scrolls once through the page (or the container) from the top, half a screen at a time,
+  // painting each position, before the capture. Pages that show content only once it scrolls
+  // into view (reveal animations) then show it already, also at the bottom edge of a captured
+  // screen. Goes down to limit CSS pixels at most. Returns the height to capture measured
+  // afterwards, because the page can become longer meanwhile.
+  async function visit(limit) {
+    if (!active) {
+      return { error: 'not-prepared' };
+    }
+    const root = document.scrollingElement || document.documentElement;
+    const viewHeight = container !== null ? container.clientHeight : document.documentElement.clientHeight;
+    const step = Math.max(1, Math.floor(viewHeight / 2));
+    let y = 0;
+    for (;;) {
+      // A tab in the background paints no frames; the capture would stop there anyway.
+      if (document.visibilityState === 'hidden') {
+        return { error: 'switched' };
+      }
+      const total = container !== null ? container.scrollHeight : root.scrollHeight;
+      const last = Math.max(0, Math.min(total, limit) - viewHeight);
+      const next = Math.min(y, last);
+      if (container !== null) {
+        container.scrollTo({ left: containerStartX, top: next, behavior: 'instant' });
+      } else {
+        window.scrollTo({ left: startX, top: next, behavior: 'instant' });
+      }
+      await painted();
+      if (next >= last) {
+        break;
+      }
+      y = next + step;
+    }
+    return { total: container !== null ? container.scrollHeight : root.scrollHeight };
+  }
+
   async function scrollTo(y, hide) {
     if (!active) {
       return { error: 'not-prepared' };
@@ -317,7 +353,7 @@
   }
 
   Object.defineProperty(globalThis, 'vkFullPageScreenshot', {
-    value: Object.freeze({ prepare: prepare, scrollTo: scrollTo, restore: restore }),
+    value: Object.freeze({ prepare: prepare, visit: visit, scrollTo: scrollTo, restore: restore }),
     writable: false,
     configurable: false,
   });

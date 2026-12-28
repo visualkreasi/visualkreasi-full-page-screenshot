@@ -207,7 +207,14 @@ async function capture(tab) {
       throw new CaptureError(code, error.message);
     }
     const info = await callPage(tab.id, 'prepare', []);
-    const plan = planPositions(info.total, info.mode === 'container' ? info.box.height : info.viewHeight, MAX_CAPTURE_HEIGHT);
+    // The page is scrolled through once before the capture (see visit in page.js); its
+    // height is measured again afterwards.
+    let total = info.total;
+    if (info.mode !== 'viewport') {
+      const visited = await callPage(tab.id, 'visit', [MAX_CAPTURE_HEIGHT]);
+      total = visited.total;
+    }
+    const plan = planPositions(total, info.mode === 'container' ? info.box.height : info.viewHeight, MAX_CAPTURE_HEIGHT);
     let tiles;
     try {
       tiles = await captureTiles(tab, info, plan);
