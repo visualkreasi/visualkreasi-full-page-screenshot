@@ -965,6 +965,44 @@ try {
         await closeTarget(cdp, page.targetId);
       }
 
+      // ---- Minimizing the window during a capture stops it (a hidden page is not painted, so
+      // captures would be old frames) and restores the page. 300 ms: while the page is scrolled
+      // through once; 2500 ms: while screens are captured. ----
+      for (const delay of [300, 2500]) {
+        const page = await openPage(cdp, url('/long'));
+        await evaluate(cdp, page.session, 'scrollTo(0, 500), new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))');
+        const before = await evaluate(cdp, page.session, RESTORE_STATE);
+        const id = await tabId(cdp, worker, url('/long'));
+        const known = new Set((await resultTargets(cdp, worker)).map(function (t) { return t.targetId; }));
+        const window = (await cdp.send('Browser.getWindowForTarget', { targetId: page.targetId })).result;
+        await cdp.send('Runtime.evaluate', { expression: 'chrome.tabs.get(' + id + ').then(tab => { globalThis.testRun = globalThis.testStart(tab); })', awaitPromise: true }, worker.session);
+        await sleep(delay);
+        await cdp.send('Browser.setWindowBounds', { windowId: window.windowId, bounds: { windowState: 'minimized' } });
+        const hidden = await evaluate(cdp, page.session, 'document.visibilityState');
+        await evaluate(cdp, worker.session, 'globalThis.testRun');
+        await cdp.send('Browser.setWindowBounds', { windowId: window.windowId, bounds: { windowState: 'normal' } });
+        await cdp.send('Browser.setWindowBounds', { windowId: window.windowId, bounds: { width: WIDTH, height: HEIGHT } });
+        const target = (await resultTargets(cdp, worker)).find(function (t) { return !known.has(t.targetId); });
+        const session = (await cdp.send('Target.attachToTarget', { targetId: target.targetId, flatten: true })).result.sessionId;
+        for (let i = 0; i < 100; i++) {
+          if (await evaluate(cdp, session, "Boolean(document.body && document.body.dataset.state)").catch(function () { return false; })) {
+            break;
+          }
+          await sleep(100);
+        }
+        const shown = await evaluate(cdp, session, "({state: document.body.dataset.state, text: document.getElementById('error-text').textContent})");
+        await cdp.send('Target.activateTarget', { targetId: page.targetId });
+        const after = await evaluate(cdp, page.session, RESTORE_STATE);
+        check('minimized window after ' + delay + ' ms (page ' + hidden + '): capture stops with an explanation, no picture', function () {
+          assert.equal(hidden, 'hidden');
+          assert.equal(shown.state, 'error');
+          assert.equal(shown.text, 'The capture stopped because the page was hidden, for example because the window was minimized. Keep the page visible until the screenshot opens, then try again.');
+        });
+        check('minimized window after ' + delay + ' ms: page restored', function () { assert.deepEqual(after, before); });
+        await closeTarget(cdp, target.targetId);
+        await closeTarget(cdp, page.targetId);
+      }
+
       // ---- Copy image, no network from the extension, look of the result tab ----
       {
         const page = await openPage(cdp, url('/short'));
