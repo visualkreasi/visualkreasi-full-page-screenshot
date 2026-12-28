@@ -1,5 +1,6 @@
 // End-to-end test in a headless Chromium-based browser (Brave or Chromium) over CDP, no dependencies.
-// Run: node test/e2e.mjs "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" [source-dir] [cdp-port]
+// Run: node test/e2e.mjs "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" [source-dir]
+//      node test/e2e.mjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" [source-dir]
 // source-dir defaults to src (another folder is used to prove the checks catch broken code).
 //
 // A test cannot click the toolbar icon, so the test uses a copy of the extension that differs
@@ -29,7 +30,6 @@ if (!BROWSER) {
   process.exit(2);
 }
 const SOURCE = process.argv[3] === undefined ? resolve('src') : resolve(process.argv[3]);
-const CDP_PORT = process.argv[4] === undefined ? 9471 : Number(process.argv[4]);
 const WIDTH = 1280;
 const HEIGHT = 800;
 const work = mkdtempSync(join(tmpdir(), 'vk-full-page-screenshot-e2e-'));
@@ -201,23 +201,52 @@ let browser = null;
 let failed = 0;
 const sleep = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
 
+// Starts the browser with CDP over a pipe (file descriptors 3 and 4, messages ending in a NUL
+// byte) and loads the extension with Extensions.loadUnpacked. Google Chrome ignores
+// --load-extension ("--disable-extensions-except is not allowed in Google Chrome, ignoring",
+// measured with Chrome 159); loadUnpacked works in Chrome and Brave and needs the pipe and
+// --enable-unsafe-extension-debugging. Returns {socket, send}.
 async function startBrowser(profileDir, scaleFactor, extensionDir) {
   browser = spawn(BROWSER, [
-    '--headless=new', '--user-data-dir=' + profileDir, '--remote-debugging-port=' + CDP_PORT,
-    '--disable-extensions-except=' + extensionDir, '--load-extension=' + extensionDir, '--no-first-run',
-    '--no-default-browser-check', '--lang=en-US', '--window-size=' + WIDTH + ',' + HEIGHT,
+    '--headless=new', '--user-data-dir=' + profileDir, '--remote-debugging-pipe', '--enable-unsafe-extension-debugging',
+    '--no-first-run', '--no-default-browser-check', '--lang=en-US', '--window-size=' + WIDTH + ',' + HEIGHT,
     '--force-device-scale-factor=' + scaleFactor, '--host-resolver-rules=MAP *.test 127.0.0.1, MAP ' + STORE_HOST + ' 127.0.0.1',
     '--ignore-certificate-errors', 'about:blank',
-  ], { stdio: 'ignore', env: Object.assign({}, process.env, { LANGUAGE: 'en_US', LANG: 'en_US.UTF-8' }) });
-  for (let i = 0; i < 60; i++) {
-    try {
-      const version = await (await fetch('http://127.0.0.1:' + CDP_PORT + '/json/version')).json();
-      return version.webSocketDebuggerUrl;
-    } catch (error) {
-      await sleep(250);
+  ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { LANGUAGE: 'en_US', LANG: 'en_US.UTF-8' }) });
+  const input = browser.stdio[3];
+  const output = browser.stdio[4];
+  let id = 0;
+  let pending = Buffer.alloc(0);
+  const waiting = new Map();
+  output.on('data', function (chunk) {
+    pending = Buffer.concat([pending, chunk]);
+    let end = pending.indexOf(0);
+    while (end !== -1) {
+      const data = JSON.parse(pending.subarray(0, end).toString('utf8'));
+      pending = pending.subarray(end + 1);
+      if (data.id && waiting.has(data.id)) {
+        waiting.get(data.id)(data);
+        waiting.delete(data.id);
+      }
+      end = pending.indexOf(0);
     }
+  });
+  const send = function (method, params, sessionId) {
+    return new Promise(function (done) {
+      id += 1;
+      waiting.set(id, done);
+      input.write(JSON.stringify({ id: id, method: method, params: params || {}, sessionId: sessionId }) + '\0');
+    });
+  };
+  const version = await Promise.race([send('Browser.getVersion'), sleep(15000).then(function () { return null; })]);
+  if (version === null || version.error) {
+    throw new Error('browser did not start');
   }
-  throw new Error('browser did not start');
+  const loaded = await send('Extensions.loadUnpacked', { path: extensionDir });
+  if (loaded.error) {
+    throw new Error('Extensions.loadUnpacked failed: ' + loaded.error.message);
+  }
+  return { socket: { close: function () {} }, send: send, product: version.result.product, extensionId: loaded.result.id };
 }
 
 async function stopBrowser() {
@@ -228,28 +257,6 @@ async function stopBrowser() {
   browser = null;
   running.kill('SIGTERM');
   await new Promise(function (done) { running.once('exit', done); setTimeout(done, 5000); });
-}
-
-async function connect(address) {
-  const socket = new WebSocket(address);
-  await new Promise(function (done, fail) { socket.onopen = done; socket.onerror = fail; });
-  let id = 0;
-  const waiting = new Map();
-  socket.onmessage = function (event) {
-    const data = JSON.parse(event.data);
-    if (data.id && waiting.has(data.id)) {
-      waiting.get(data.id)(data);
-      waiting.delete(data.id);
-    }
-  };
-  const send = function (method, params, sessionId) {
-    return new Promise(function (done) {
-      id += 1;
-      waiting.set(id, done);
-      socket.send(JSON.stringify({ id: id, method: method, params: params || {}, sessionId: sessionId }));
-    });
-  };
-  return { socket: socket, send: send };
 }
 
 async function evaluate(cdp, session, expression) {
@@ -266,7 +273,7 @@ async function evaluate(cdp, session, expression) {
 async function workerSession(cdp, ready) {
   for (let i = 0; i < 40; i++) {
     const target = (await cdp.send('Target.getTargets')).result.targetInfos.find(function (t) {
-      return t.type === 'service_worker' && t.url.startsWith('chrome-extension://') && t.url.endsWith('/background.js');
+      return t.type === 'service_worker' && t.url === 'chrome-extension://' + cdp.extensionId + '/background.js';
     });
     if (target) {
       const session = (await cdp.send('Target.attachToTarget', { targetId: target.targetId, flatten: true })).result.sessionId;
@@ -477,7 +484,8 @@ try {
   // ---- Unchanged extension, started with the keyboard shortcut (activeTab only) ----
   {
     console.log('---- unchanged extension, keyboard shortcut ----');
-    const cdp = await connect(await startBrowser(join(work, 'profile-unchanged'), 1, unchanged));
+    const cdp = await (startBrowser(join(work, 'profile-unchanged'), 1, unchanged));
+    console.log('browser: ' + BROWSER + ' (' + cdp.product + '), extension ' + cdp.extensionId);
     const worker = await workerSession(cdp, "typeof chrome !== 'undefined' && typeof chrome.scripting === 'object'");
     const granted = await evaluate(cdp, worker.session, 'chrome.permissions.getAll()');
     const shortcut = await evaluate(cdp, worker.session, 'chrome.commands.getAll().then(list => list.map(c => c.name + "=" + c.shortcut))');
@@ -524,15 +532,17 @@ try {
   // ---- Indonesian texts ----
   {
     console.log('---- Indonesian ----');
-    const cdp = await connect(await startBrowser(join(work, 'profile-id'), 1, indonesian));
+    const cdp = await (startBrowser(join(work, 'profile-id'), 1, indonesian));
     const worker = await workerSession(cdp, "typeof globalThis.testStart === 'function'");
     const page = await openPage(cdp, url('/short'));
+    const view = await evaluate(cdp, page.session, '({w: document.documentElement.clientWidth, h: document.documentElement.clientHeight})');
     const result = await captureAndOpen(cdp, worker, url('/short'));
     const texts = await evaluate(cdp, result.session, "({lang: document.documentElement.lang, h1: document.querySelector('#section-ready h1').textContent, size: document.getElementById('size').textContent, buttons: Array.from(document.querySelectorAll('#actions a, #actions button')).map(e => e.textContent), privacy: document.querySelector('footer p').textContent})");
     const tooltip = await evaluate(cdp, worker.session, 'chrome.action.getTitle({})');
     check('Indonesian: result tab and toolbar tooltip in Indonesian', function () {
       assert.equal(texts.h1, 'Screenshot siap');
-      assert.match(texts.size, /^1[.,]?280 × 719 piksel$/);
+      // The UI language of the headless browser stays English, so numbers use English grouping.
+      assert.equal(texts.size, view.w.toLocaleString('en-US') + ' × ' + view.h.toLocaleString('en-US') + ' piksel');
       assert.deepEqual(texts.buttons, ['Unduh PNG', 'Salin gambar']);
       assert.equal(texts.privacy, 'Screenshot ini hanya ada di tab ini. Tidak ada yang diunggah. Menutup atau memuat ulang tab ini membuangnya.');
       assert.equal(tooltip, 'Tangkap seluruh halaman (Visual Kreasi Full Page Screenshot)');
@@ -554,7 +564,7 @@ try {
     });
     cdp.socket.close();
     await stopBrowser();
-    const restarted = await connect(await startBrowser(join(work, 'profile-id'), 1, indonesian));
+    const restarted = await (startBrowser(join(work, 'profile-id'), 1, indonesian));
     const restartedWorker = await workerSession(restarted, "typeof globalThis.testStart === 'function'");
     let afterStart = null;
     for (let i = 0; i < 30; i++) {
@@ -571,7 +581,7 @@ try {
 
   for (const scaleFactor of [1, 2]) {
     console.log('---- device scale factor ' + scaleFactor + ' ----');
-    const cdp = await connect(await startBrowser(join(work, 'profile-' + scaleFactor), scaleFactor, extension));
+    const cdp = await (startBrowser(join(work, 'profile-' + scaleFactor), scaleFactor, extension));
     const worker = await workerSession(cdp, "typeof globalThis.testStart === 'function'");
 
     // ---- Long page, started scrolled to 1234 ----
