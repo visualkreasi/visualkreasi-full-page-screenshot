@@ -14,6 +14,7 @@
   let changed = new Map();
   let original = new Map();
   let fixed = new Set();
+  let startFixed = new Set();
   let active = false;
   let container = null;
   let startX = 0;
@@ -83,16 +84,54 @@
 
   // Turns sticky elements into static ones (same place in the page, no repeating) and
   // remembers fixed elements. When hide is true, fixed elements are made invisible.
-  function scan(hide) {
+  // atStart is true only for the scan in prepare(): fixed elements found then are recorded in
+  // startFixed.
+  // Scroll stories: an element at least as large as the viewport that is sticky, or that
+  // becomes fixed only while the page scrolls (pinned by a script such as GSAP ScrollTrigger),
+  // is the content of that part of the page, not a header: it is left as it is, so every
+  // screen shows it as the page does. A viewport-sized element that is already fixed at the
+  // start (a popup backdrop, a background) is treated like any other fixed element.
+  // An element that stops being fixed (the end of a pin) is shown again.
+  function scan(hide, atStart) {
+    const viewWidth = container !== null ? container.clientWidth : document.documentElement.clientWidth;
+    const viewHeight = container !== null ? container.clientHeight : document.documentElement.clientHeight;
     for (const element of allElements()) {
-      if (fixed.has(element)) {
-        continue;
-      }
       const position = getComputedStyle(element).position;
+      let keepFixed = false;
       if (position === 'sticky' || position === '-webkit-sticky') {
-        setInline(element, 'position', 'static');
+        const rect = element.getBoundingClientRect();
+        if (rect.width < viewWidth - 1 || rect.height < viewHeight - 1) {
+          setInline(element, 'position', 'static');
+        }
       } else if (position === 'fixed' && staysInViewport(element)) {
+        if (atStart) {
+          startFixed.add(element);
+          keepFixed = true;
+        } else {
+          const rect = element.getBoundingClientRect();
+          keepFixed = startFixed.has(element) || rect.width < viewWidth - 1 || rect.height < viewHeight - 1;
+        }
+      }
+      if (keepFixed) {
         fixed.add(element);
+      } else if (fixed.has(element)) {
+        // Shown again: the opacity and transition set below are put back, unless the page
+        // replaced them meanwhile.
+        fixed.delete(element);
+        const saved = changed.get(element);
+        for (const [property, value] of [['opacity', '0'], ['transition', 'none']]) {
+          if (saved !== undefined && saved.has(property)) {
+            const before = saved.get(property);
+            if (element.style.getPropertyValue(property) === value && element.style.getPropertyPriority(property) === 'important') {
+              if (before.value === '') {
+                element.style.removeProperty(property);
+              } else {
+                element.style.setProperty(property, before.value, before.priority);
+              }
+            }
+            saved.delete(property);
+          }
+        }
       }
     }
     if (hide) {
@@ -178,29 +217,40 @@
     changed = new Map();
     original = new Map();
     fixed = new Set();
+    startFixed = new Set();
     container = null;
     startX = window.scrollX;
     startY = window.scrollY;
-    scan(false);
+    // The scrolled area is chosen first, because scan() compares element sizes with it.
+    // Sticky elements becoming static does not change any scroll size.
     const view = viewport();
     const root = document.scrollingElement || document.documentElement;
+    let mode = 'viewport';
     if (root.scrollHeight > view.viewHeight) {
+      mode = 'document';
+    } else {
+      const found = findContainer(allElements(), view);
+      if (found !== null) {
+        setInline(found, 'scrollbar-width', 'none');
+        setInline(found, 'scroll-behavior', 'auto');
+        setInline(found, 'scroll-snap-type', 'none');
+        const box = containerBox(found);
+        const inside = box.left >= -0.5 && box.top >= -0.5
+          && box.left + box.width <= view.viewWidth + 0.5 && box.top + box.height <= view.viewHeight + 0.5;
+        if (inside) {
+          container = found;
+          containerStartX = found.scrollLeft;
+          containerStartY = found.scrollTop;
+          mode = 'container';
+        }
+      }
+    }
+    scan(false, true);
+    if (mode === 'document') {
       return Object.assign({ mode: 'document', total: root.scrollHeight }, view);
     }
-    const found = findContainer(allElements(), view);
-    if (found !== null) {
-      setInline(found, 'scrollbar-width', 'none');
-      setInline(found, 'scroll-behavior', 'auto');
-      setInline(found, 'scroll-snap-type', 'none');
-      const box = containerBox(found);
-      const inside = box.left >= -0.5 && box.top >= -0.5
-        && box.left + box.width <= view.viewWidth + 0.5 && box.top + box.height <= view.viewHeight + 0.5;
-      if (inside) {
-        container = found;
-        containerStartX = found.scrollLeft;
-        containerStartY = found.scrollTop;
-        return Object.assign({ mode: 'container', total: found.scrollHeight, box: box }, view);
-      }
+    if (mode === 'container') {
+      return Object.assign({ mode: 'container', total: container.scrollHeight, box: containerBox(container) }, view);
     }
     return Object.assign({ mode: 'viewport', total: view.viewHeight }, view);
   }
@@ -217,7 +267,7 @@
     // Scan after the page handled the scroll: some pages make a header fixed only once
     // scrolled. Then paint again with those elements hidden.
     await painted();
-    scan(hide);
+    scan(hide, false);
     await painted();
     const view = viewport();
     const reached = container !== null ? container.scrollTop : window.scrollY;
@@ -260,6 +310,7 @@
     changed = new Map();
     original = new Map();
     fixed = new Set();
+    startFixed = new Set();
     container = null;
     active = false;
     return { restored: true };
