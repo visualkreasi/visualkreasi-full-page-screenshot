@@ -70,9 +70,11 @@ const pages = {};
 // Long page: fixed header (0-60), fixed box bottom right, a sticky bar at 3000-3040, an element
 // that becomes fixed once scrolled (natural place 200-250, x 300-500), a fixed element inside a
 // transformed ancestor (6010-6050, x 0-200: it scrolls with the page and must stay), and a fixed
-// element without a style attribute (x 1000-1020, outside the checked columns).
+// element without a style attribute (x 800-820, outside the checked columns at every tested zoom).
+// Picture widths are always taken from the page (innerWidth): the window frame differs per
+// browser (Brave and Chrome 1280 px, Edge 1272 px in a 1280 px window).
 function longPage(height) {
-  return '<!doctype html><html><head><title>Long page</title><style>body{margin:0}.plain{position:fixed;left:1000px;top:300px;width:20px;height:20px;background:rgb(0,0,0)}</style></head><body>'
+  return '<!doctype html><html><head><title>Long page</title><style>body{margin:0}.plain{position:fixed;left:800px;top:300px;width:20px;height:20px;background:rgb(0,0,0)}</style></head><body>'
     + '<div id="stripes" style="position:relative;height:' + height + 'px">' + stripes(height)
     + '<div id="sticky-wrap" style="position:absolute;left:0;right:0;top:3000px;height:2000px"><div id="sticky" style="position:sticky;top:0;height:40px;background:rgb(255,255,0)"></div></div>'
     + '<div id="jsfixed" style="position:absolute;left:300px;width:200px;top:200px;height:50px;background:rgb(128,0,0)"></div>'
@@ -186,6 +188,9 @@ function decodePng(buffer) {
     width: width,
     height: height,
     pixel: function (x, y) {
+      if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= width || y >= height) {
+        throw new Error('pixel ' + x + ',' + y + ' is outside the ' + width + ' x ' + height + ' picture');
+      }
       const i = y * stride + x * channels;
       return [pixels[i], pixels[i + 1], pixels[i + 2]];
     },
@@ -499,6 +504,7 @@ try {
     const page = await openPage(cdp, url('/long'));
     const noAccess = await evaluate(cdp, worker.session, "chrome.tabs.query({active: true, lastFocusedWindow: true}).then(tabs => [tabs[0].url === undefined, tabs[0].title === undefined]).then(hidden => chrome.tabs.query({active: true, lastFocusedWindow: true}).then(tabs => chrome.scripting.executeScript({target: {tabId: tabs[0].id}, func: () => 1})).then(() => 'access', e => 'refused').then(r => r + ',' + hidden.join(',')))");
     check('unchanged extension: before the shortcut no access to the page, not even its address and title', function () { assert.equal(noAccess, 'refused,true,true'); });
+    const pageWidth = await evaluate(cdp, page.session, 'innerWidth');
     const shortcut1 = await shortcutCapture(cdp, worker, page);
     const session = shortcut1.session;
     const state = shortcut1.state;
@@ -506,9 +512,9 @@ try {
     check('unchanged extension: the shortcut captures the whole page, every row as expected', function () {
       assert.equal(state, 'ready');
       assert.equal(files.length, 1);
-      assert.equal(files[0].png.width, WIDTH);
+      assert.equal(files[0].png.width, pageWidth);
       assert.equal(files[0].png.height, 12345);
-      assert.deepEqual(checkRows(files, 12345, function (r, x) { return expectedLong(r, x, 1, WIDTH); }, [5, 400, 600, WIDTH - 3]), []);
+      assert.deepEqual(checkRows(files, 12345, function (r, x) { return expectedLong(r, x, 1, pageWidth); }, [5, 400, 600, pageWidth - 3]), []);
     });
     const filePage = await openPage(cdp, FILE_URL);
     const fileResult = await shortcutCapture(cdp, worker, filePage);
@@ -603,7 +609,9 @@ try {
       const files = await downloadAll(cdp, result);
       const width = Math.round(view.w * scaleFactor);
       const height = Math.round(12345 * scaleFactor);
-      check('long page: page width ' + view.w + ' = window width (scrollbar hidden during capture)', function () { assert.equal(view.inner, WIDTH); });
+      check('long page: picture as wide as the page area ' + view.inner + ' px, no scrollbar column', function () {
+        assert.equal(files[0].png.width, Math.round(view.inner * scaleFactor));
+      });
       check('long page: one PNG of ' + width + ' x ' + height, function () {
         assert.equal(files.length, 1);
         assert.equal(files[0].png.width, width);
@@ -722,6 +730,7 @@ try {
       // ---- Page longer than the limit ----
       {
         const page = await openPage(cdp, url('/long45000'));
+        const pageWidth = await evaluate(cdp, page.session, 'innerWidth');
         const result = await captureAndOpen(cdp, worker, url('/long45000'));
         const note = await evaluate(cdp, result.session, "document.getElementById('note-truncated').hidden ? null : document.getElementById('note-truncated').textContent");
         const files = await downloadAll(cdp, result);
@@ -732,7 +741,8 @@ try {
           assert.equal(note, 'The page is longer than 40,000 pixels (CSS). Only its top 40,000 pixels were captured.');
         });
         check('45,000 px page: every row of both parts has the expected color', function () {
-          assert.deepEqual(checkRows(files, 40000, function (r, x) { return expectedLong(r, x, 1, WIDTH); }, [5, 600, WIDTH - 3]), []);
+          assert.equal(files[0].png.width, pageWidth);
+          assert.deepEqual(checkRows(files, 40000, function (r, x) { return expectedLong(r, x, 1, pageWidth); }, [5, 600, pageWidth - 3]), []);
         });
         await closeTarget(cdp, result.targetId);
         await closeTarget(cdp, page.targetId);
@@ -891,11 +901,12 @@ try {
     if (scaleFactor === 2) {
       // ---- 2x screen, 20,000 px page: two PNG files ----
       const page = await openPage(cdp, url('/long20000'));
+      const width = 2 * await evaluate(cdp, page.session, 'innerWidth');
       const result = await captureAndOpen(cdp, worker, url('/long20000'));
       const texts = await evaluate(cdp, result.session, "({parts: document.getElementById('note-parts').textContent, captions: Array.from(document.querySelectorAll('figcaption span')).map(e => e.textContent), all: Array.from(document.querySelectorAll('#actions button')).map(e => e.textContent)})");
       const files = await downloadAll(cdp, result);
-      check('2x, 20,000 px page: two PNG files of 2560 x 32767 and 2560 x 7233 (' + result.ms + ' ms)', function () {
-        assert.deepEqual(files.map(function (f) { return f.png.width + 'x' + f.png.height; }), ['2560x32767', '2560x7233']);
+      check('2x, 20,000 px page: two PNG files of ' + width + ' x 32767 and ' + width + ' x 7233 (' + result.ms + ' ms)', function () {
+        assert.deepEqual(files.map(function (f) { return f.png.width + 'x' + f.png.height; }), [width + 'x32767', width + 'x7233']);
         assert.match(files[0].name, /_1-of-2\.png$/);
         assert.match(files[1].name, /_2-of-2\.png$/);
         assert.equal(texts.parts, 'The page is taller than one picture can be, so it is saved as 2 pictures, from top to bottom.');
@@ -903,7 +914,7 @@ try {
         assert.deepEqual(texts.all, ['Download all pictures']);
       });
       check('2x, 20,000 px page: every row of both files has the expected color', function () {
-        assert.deepEqual(checkRows(files, 40000, function (r, x) { return expectedLong(r, x, 2, 2560); }, [5, 1200, 2557]), []);
+        assert.deepEqual(checkRows(files, 40000, function (r, x) { return expectedLong(r, x, 2, width); }, [5, 1200, width - 3]), []);
       });
       await closeTarget(cdp, result.targetId);
       await closeTarget(cdp, page.targetId);
