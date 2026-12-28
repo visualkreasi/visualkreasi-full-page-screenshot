@@ -1,0 +1,11 @@
+{
+  "name": "visualkreasi-full-page-screenshot",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.22.3"
+  },
+  "scripts": {
+    "test": "node --test test/plan.test.js"
+  }
+}
