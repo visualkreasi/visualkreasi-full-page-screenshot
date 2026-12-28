@@ -92,8 +92,8 @@ The keyboard shortcut can be changed at `brave://extensions/shortcuts` (Chrome:
   whichever frame was on screen when that part was captured.
 - Only the page itself, or the one large app area described above, is scrolled. Other areas that
   scroll on their own are captured as they look, without their hidden parts.
-- If the window is resized, the page is zoomed with a pinch or trackpad gesture, another tab comes
-  to the front, or the page goes to another address during a capture, the capture stops and the
+- If the window is resized or minimized, the page is zoomed with a pinch or trackpad gesture,
+  another tab comes to the front, or the page goes to another address during a capture, the capture stops and the
   result tab says why. Nothing half-finished is saved.
 - Firefox is not supported yet.
 
@@ -108,7 +108,7 @@ The keyboard shortcut can be changed at `brave://extensions/shortcuts` (Chrome:
   follow from their position. Every row of every downloaded PNG is checked against the expected
   color at 1x and 2x screens and at browser zoom 67, 90, 110, 125, 150 and 175 %, together with
   fixed and sticky elements, a scroll story (a pinned stage, an element fixed for a while,
-  blocks shown on scrolling into view, a sticky stage), a web app scroll area, page restoring, tab switching, resizing,
+  blocks shown on scrolling into view, a sticky stage), a web app scroll area, page restoring, tab switching, a minimized window, resizing,
   pinch zoom and navigation during a capture, browser and extension pages, the extension store
   host, a local file, the keyboard shortcut on an unchanged copy of the extension, copying, the
   network block, leftover cleanup, contrast, the 390 px width and the Indonesian texts.

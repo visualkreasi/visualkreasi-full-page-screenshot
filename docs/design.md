@@ -72,7 +72,11 @@ sharing, Firefox (this version).
   fully inside the viewport and covering at least a quarter of it, is scrolled and captured
   instead, cropped to its content box.
 - **Interruptions:** before and after every capture the tab must still be the active tab of its
-  window; viewport, page scale and area size must not change; the page must not navigate. Any
+  window and the page must be visible (`document.visibilityState`); viewport, page scale and area
+  size must not change; the page must not navigate. A hidden page is not painted again, so a
+  capture returns an old frame: measured in Brave 159, minimizing the window during a capture gave
+  a picture marked ready with 5,553 wrong rows of 12,000. A hidden page while the tab is still
+  active is reported as "hidden"; when another tab came to the front, as "switched". Any
   change stops the capture, restores the page and opens the result tab with the reason. No
   partial picture is saved.
 - **Limits:** at most 40,000 CSS pixels of a page (pages that load content endlessly). One PNG is at
