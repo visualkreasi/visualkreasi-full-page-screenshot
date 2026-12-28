@@ -26,7 +26,8 @@ The picture lives only in that result tab. Closing or reloading the tab discards
 ### Long pages
 
 - A capture takes about 0.6 seconds per screen: browsers allow an extension at most two captures
-  per second. Measured: a 12,345 px page in a 719 px window took 10 to 12 seconds.
+  per second. Measured in Brave: a 12,345 px page with a 719 px tall visible area took 10 to 12
+  seconds.
 - Up to 40,000 px of a page (in CSS pixels, before screen scaling) is captured. Pages that keep
   loading more content as you scroll would otherwise never end. The result tab says when a page
   was cut off.
@@ -42,7 +43,7 @@ that area is captured from top to bottom, without the parts around it.
 
 ## Install (before it is in the extension stores)
 
-For Chromium-based browsers. The automated tests run on Brave 159.
+For Chromium-based browsers. The automated tests run on Brave 159 and Google Chrome 159.
 
 1. Download or copy this repository.
 2. Open `brave://extensions` (Chrome: `chrome://extensions`, Edge: `edge://extensions`).
@@ -91,8 +92,10 @@ The keyboard shortcut can be changed at `brave://extensions/shortcuts` (Chrome:
 ## Development
 
 - `npm test`: unit tests of the scroll and joining calculations (`test/plan.test.js`).
-- `node test/e2e.mjs "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"`: browser test
-  in headless Brave (needs `openssl` in `PATH`). Test pages are made of 100 px stripes whose colors
+- `node test/e2e.mjs "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"` (or the path
+  of Google Chrome): browser test in headless Brave or Chrome (needs `openssl` in `PATH`). The
+  extension is loaded with the DevTools command `Extensions.loadUnpacked`, because Google Chrome
+  ignores `--load-extension`. Test pages are made of 100 px stripes whose colors
   follow from their position. Every row of every downloaded PNG is checked against the expected
   color at 1x and 2x screens and at browser zoom 67, 90, 110, 125, 150 and 175 %, together with
   fixed and sticky elements, a web app scroll area, page restoring, tab switching, resizing,
