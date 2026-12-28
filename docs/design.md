@@ -43,6 +43,22 @@ sharing, Firefox (this version).
   element whose ancestor gives it a containing block (transform, filter, perspective, contain,
   will-change, container-type) scrolls with the page and is left visible. Open shadow roots are
   scanned too.
+- **Scroll stories:** an element at least as large as the viewport that is sticky, or that becomes
+  fixed only while the page scrolls (pinned by a script such as GSAP ScrollTrigger), is the
+  content of that part of the page: it is left as it is, and every screen shows it as the page
+  does at that scroll position. A viewport-sized element that is already fixed when the capture
+  starts (a popup backdrop such as one measured on kompas.com, a background) is hidden from the
+  second screen on like any fixed element. An element that stops being fixed (the end of a pin)
+  is shown again. Measured on visualkreasi.com: before this rule, the pinned brand statement
+  stage was hidden and left a black area about two screens tall.
+- **Scrolling through first:** before the capture the page is scrolled from the top to the bottom
+  (at most 40,000 CSS pixels) half a screen at a time, two animation frames per position. Content
+  that a page shows only once it scrolls into view (framer-motion `whileInView`, an
+  IntersectionObserver with a threshold and a negative bottom margin) is then already shown when
+  it sits at the bottom edge of a captured screen. Measured on visualkreasi.com: without it,
+  headings at the edge between two screens were cut in half. Cost measured in Brave 159: about
+  0.8 seconds per 10,000 px (12,345 px page 10.2 → 11.3 s, 40,000 px 33.3 → 36.5 s). The height
+  to capture is measured again afterwards.
 - **Restoring:** only inline style properties are changed, and every changed property is put
   back. When the page did not change that element's inline style meanwhile, the `style`
   attribute is restored to exactly its old text, or removed when there was none. Chromium writes

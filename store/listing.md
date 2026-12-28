@@ -38,7 +38,7 @@ HOW IT WORKS
 A new tab opens with the picture. Download it as PNG or copy it to paste anywhere. The page is scrolled back to where it was.
 
 CLEAN PICTURES
-Sticky headers, fixed headers and chat buttons are not repeated down the picture. Web apps with their own scroll area (mail, chat, admin pages) are captured from top to bottom. Very tall pages are saved as several PNG files, top to bottom.
+Sticky headers, fixed headers and chat buttons are not repeated down the picture. Content that appears as you scroll, such as animated headings, is in the picture. Web apps with their own scroll area (mail, chat, admin pages) are captured from top to bottom. Very tall pages are saved as several PNG files, top to bottom.
 
 PRIVATE BY DESIGN
 - No access to any website until you click, then only to that one tab.

@@ -25,8 +25,11 @@ The picture lives only in that result tab. Closing or reloading the tab discards
 
 ### Long pages
 
+- Before capturing, the page is scrolled through once, half a screen at a time, so content that
+  appears only once it scrolls into view (reveal animations) is in the picture, also at the edge
+  between two screens. This adds about 0.8 seconds per 10,000 px.
 - A capture takes about 0.6 seconds per screen: browsers allow an extension at most two captures
-  per second. Measured in Brave: a 12,345 px page with a 719 px tall visible area took 10 to 12
+  per second. Measured in Brave: a 12,345 px page with a 719 px tall visible area took 11 to 13
   seconds.
 - Up to 40,000 px of a page (in CSS pixels, before screen scaling) is captured. Pages that keep
   loading more content as you scroll would otherwise never end. The result tab says when a page
@@ -63,7 +66,8 @@ The keyboard shortcut can be changed at `brave://extensions/shortcuts` (Chrome:
 - **No network.** The extension's security policy (`connect-src 'self'`) makes the browser refuse
   every outgoing connection from it. Tested with a positive control: the same request from the web
   page itself goes through. Fonts and images are inside the extension.
-- **What runs on the page:** only after your click, a script that scrolls the page, measures sizes
+- **What runs on the page:** only after your click, a script that scrolls through the page once
+  and then screen by screen, measures sizes
   and positions, hides fixed elements and turns sticky elements into normal ones for the length of
   the capture, then puts everything back. It does not read page text and sends nothing anywhere.
 - **Where the picture is:** joined in the extension's service worker, handed to the result tab
@@ -80,6 +84,10 @@ The keyboard shortcut can be changed at `brave://extensions/shortcuts` (Chrome:
 - Only the visible width is captured.
 - Fixed elements (for example a header or a chat button that stays on screen) appear once, in the
   first screen of the picture, and are hidden in the rest.
+- Scroll stories: an element as large as the screen that the page pins while it scrolls (for
+  example with GSAP ScrollTrigger), or a sticky one as large as the screen, is part of the page.
+  Every screen of that part shows it as the page does at that scroll position, so an animated
+  story appears as a series of frames.
 - The capture shows the page as it looks at each moment: videos, animations and carousels show
   whichever frame was on screen when that part was captured.
 - Only the page itself, or the one large app area described above, is scrolled. Other areas that
@@ -99,7 +107,8 @@ The keyboard shortcut can be changed at `brave://extensions/shortcuts` (Chrome:
   ignores `--load-extension`. Test pages are made of 100 px stripes whose colors
   follow from their position. Every row of every downloaded PNG is checked against the expected
   color at 1x and 2x screens and at browser zoom 67, 90, 110, 125, 150 and 175 %, together with
-  fixed and sticky elements, a web app scroll area, page restoring, tab switching, resizing,
+  fixed and sticky elements, a scroll story (a pinned stage, an element fixed for a while,
+  blocks shown on scrolling into view, a sticky stage), a web app scroll area, page restoring, tab switching, resizing,
   pinch zoom and navigation during a capture, browser and extension pages, the extension store
   host, a local file, the keyboard shortcut on an unchanged copy of the extension, copying, the
   network block, leftover cleanup, contrast, the 390 px width and the Indonesian texts.
