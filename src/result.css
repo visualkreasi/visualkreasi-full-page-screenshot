@@ -1,0 +1,132 @@
+body {
+  font-size: 16px;
+  line-height: 1.55;
+}
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+}
+p {
+  margin: 0 0 12px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--color-line);
+}
+.brand img {
+  display: block;
+  flex: none;
+}
+h1 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 32px;
+  line-height: 1.15;
+  margin: 0 0 16px;
+}
+.source-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  margin-bottom: 4px;
+}
+.source-url,
+.size,
+.small {
+  color: var(--color-ink-soft);
+  overflow-wrap: anywhere;
+}
+.source-url {
+  font-size: 14px;
+}
+.small {
+  font-size: 13px;
+}
+.note {
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-left: 4px solid var(--color-mustard);
+  border-radius: var(--radius-field);
+  padding: 10px 12px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 12px;
+}
+/* Download links look like the buttons in theme.css. */
+a.button {
+  display: inline-block;
+  font-weight: 600;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--color-kokushoku);
+  padding: 8px 16px;
+  color: var(--color-kokushoku);
+  text-decoration: none;
+  transition: background-color 0.2s, color 0.2s;
+}
+a.button:hover {
+  background: var(--color-yellowish);
+}
+a.button.primary {
+  background: var(--color-kokushoku);
+  color: var(--color-oldlace);
+}
+a.button.primary:hover {
+  color: var(--color-mustard);
+}
+.message {
+  background: var(--color-yellowish);
+  border-radius: var(--radius-field);
+  padding: 8px 12px;
+}
+.message.error {
+  background: var(--color-peach);
+}
+.pictures {
+  display: grid;
+  gap: 24px;
+  margin-top: 20px;
+}
+figure {
+  margin: 0;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  padding: 16px;
+}
+figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--color-line);
+}
+.error-text {
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-left: 4px solid var(--color-pinky);
+  border-radius: var(--radius-field);
+  padding: 10px 12px;
+}
+footer {
+  border-top: 1px solid var(--color-line);
+  margin-top: 32px;
+  padding-top: 12px;
+}

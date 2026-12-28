@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visual Kreasi Full Page Screenshot</title>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="result.css">
+  <script type="module" src="result.js"></script>
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <img src="images/mark.svg" width="32" height="32" alt="">
+      <span class="eyebrow" data-i18n="extTitle"></span>
+    </header>
+
+    <section id="section-ready" hidden>
+      <h1 data-i18n="resultReady"></h1>
+      <p id="source-title" class="source-title"></p>
+      <p id="source-url" class="source-url"></p>
+      <p id="size" class="size"></p>
+      <p id="note-parts" class="note" hidden></p>
+      <p id="note-truncated" class="note" hidden></p>
+      <div id="actions" class="actions"></div>
+      <p id="message" class="message" role="status" hidden></p>
+      <div id="pictures" class="pictures"></div>
+    </section>
+
+    <section id="section-error" hidden>
+      <h1 data-i18n="resultErrorTitle"></h1>
+      <p id="error-text" class="error-text"></p>
+      <p id="error-detail" class="small" hidden></p>
+    </section>
+
+    <section id="section-gone" hidden>
+      <h1 data-i18n="resultGoneTitle"></h1>
+      <p data-i18n="resultGone"></p>
+    </section>
+
+    <footer>
+      <p class="small" data-i18n="resultPrivacy"></p>
+    </footer>
+  </main>
+</body>
+</html>
