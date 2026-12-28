@@ -43,7 +43,7 @@ that area is captured from top to bottom, without the parts around it.
 
 ## Install (before it is in the extension stores)
 
-For Chromium-based browsers. The automated tests run on Brave 159 and Google Chrome 159.
+For Chromium-based browsers. The automated tests run on Brave 159, Google Chrome 159 and Microsoft Edge 159.
 
 1. Download or copy this repository.
 2. Open `brave://extensions` (Chrome: `chrome://extensions`, Edge: `edge://extensions`).
@@ -93,7 +93,8 @@ The keyboard shortcut can be changed at `brave://extensions/shortcuts` (Chrome:
 
 - `npm test`: unit tests of the scroll and joining calculations (`test/plan.test.js`).
 - `node test/e2e.mjs "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"` (or the path
-  of Google Chrome): browser test in headless Brave or Chrome (needs `openssl` in `PATH`). The
+  of Google Chrome or Microsoft Edge): browser test in headless Brave, Chrome or Edge (needs
+  `openssl` in `PATH`). The
   extension is loaded with the DevTools command `Extensions.loadUnpacked`, because Google Chrome
   ignores `--load-extension`. Test pages are made of 100 px stripes whose colors
   follow from their position. Every row of every downloaded PNG is checked against the expected

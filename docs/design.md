@@ -78,7 +78,9 @@ sharing, Firefox (this version).
   be captured; if it was still loading, wait"; also the extension store host). A click gives
   access to a `file://` page even when "Allow access to file URLs" is off (measured), so no
   advice about that setting is shown.
-- The browser test (`test/e2e.mjs`) runs in headless Brave 159 and Google Chrome 159. It loads the
+- The browser test (`test/e2e.mjs`) runs in headless Brave 159, Google Chrome 159 and Microsoft
+  Edge 159. Picture widths are measured from the page, because the window frame differs per
+  browser (Edge: 1272 px of page in a 1280 px window). It loads the
   extension with `Extensions.loadUnpacked` over `--remote-debugging-pipe`, because Google Chrome
   ignores `--load-extension` (its log says so, measured with Chrome 159).
 - Extension pages have CSP `connect-src 'self'`: no outgoing connections (tested with a positive
