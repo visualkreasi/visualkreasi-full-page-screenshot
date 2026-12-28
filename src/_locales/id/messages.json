@@ -1,0 +1,124 @@
+{
+  "extName": {
+    "message": "Visual Kreasi Full Page Screenshot: privat, tanpa pelacakan"
+  },
+  "extShortName": {
+    "message": "Full Page Screenshot"
+  },
+  "extTitle": {
+    "message": "Visual Kreasi Full Page Screenshot"
+  },
+  "extDescription": {
+    "message": "Tangkap satu halaman web utuh menjadi PNG dengan satu klik. Tanpa akses jaringan, tanpa pelacakan: gambar tetap di browser."
+  },
+  "actionTitle": {
+    "message": "Tangkap seluruh halaman (Visual Kreasi Full Page Screenshot)"
+  },
+  "resultReady": {
+    "message": "Screenshot siap"
+  },
+  "resultSize": {
+    "message": "$WIDTH$ × $HEIGHT$ piksel",
+    "placeholders": {
+      "width": {
+        "content": "$1",
+        "example": "2560"
+      },
+      "height": {
+        "content": "$2",
+        "example": "14800"
+      }
+    }
+  },
+  "resultParts": {
+    "message": "Halaman ini lebih tinggi dari batas satu gambar, jadi disimpan sebagai $COUNT$ gambar, dari atas ke bawah.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "resultTruncated": {
+    "message": "Halaman ini lebih panjang dari $LIMIT$ piksel (CSS). Hanya $LIMIT$ piksel teratas yang ditangkap.",
+    "placeholders": {
+      "limit": {
+        "content": "$1",
+        "example": "40.000"
+      }
+    }
+  },
+  "resultPart": {
+    "message": "Gambar $NUMBER$ dari $COUNT$",
+    "placeholders": {
+      "number": {
+        "content": "$1",
+        "example": "1"
+      },
+      "count": {
+        "content": "$2",
+        "example": "3"
+      }
+    }
+  },
+  "resultDownload": {
+    "message": "Unduh PNG"
+  },
+  "resultDownloadAll": {
+    "message": "Unduh semua gambar"
+  },
+  "resultCopy": {
+    "message": "Salin gambar"
+  },
+  "resultCopied": {
+    "message": "Tersalin. Gambar bisa ditempel sekarang."
+  },
+  "resultCopyFailed": {
+    "message": "Gambar tidak bisa disalin. Pakai Unduh PNG."
+  },
+  "resultPrivacy": {
+    "message": "Screenshot ini hanya ada di tab ini. Tidak ada yang diunggah. Menutup atau memuat ulang tab ini membuangnya."
+  },
+  "resultGoneTitle": {
+    "message": "Screenshot tidak tersedia"
+  },
+  "resultGone": {
+    "message": "Screenshot hanya disimpan sampai tabnya terbuka, jadi hilang setelah dimuat ulang. Tangkap lagi halamannya dengan ikon di toolbar."
+  },
+  "resultErrorTitle": {
+    "message": "Tidak ada screenshot"
+  },
+  "resultDetail": {
+    "message": "Pesan browser: $TEXT$",
+    "placeholders": {
+      "text": {
+        "content": "$1",
+        "example": "Cannot access contents of the page."
+      }
+    }
+  },
+  "errorRestricted": {
+    "message": "Halaman ini tidak bisa ditangkap. Browser tidak mengizinkan extension menangkap halaman browser (seperti pengaturan atau tab baru), halaman extension, atau toko extension."
+  },
+  "errorBlocked": {
+    "message": "Halaman ini tidak bisa ditangkap. Bila halaman masih dimuat, tunggu sampai selesai lalu coba lagi. Browser juga memblokir extension di beberapa situs, seperti toko extension."
+  },
+  "errorSwitched": {
+    "message": "Penangkapan berhenti karena tab lain dibuka di depan. Biarkan halaman tetap di depan sampai screenshot terbuka, lalu coba lagi."
+  },
+  "errorResized": {
+    "message": "Penangkapan berhenti karena ukuran jendela atau area halaman berubah. Coba lagi tanpa mengubah ukuran jendela."
+  },
+  "errorPinchZoom": {
+    "message": "Halaman sedang diperbesar dengan gerakan cubit atau trackpad. Kembalikan ke ukuran normal, lalu coba lagi."
+  },
+  "errorNavigated": {
+    "message": "Penangkapan berhenti karena halaman dimuat ulang atau pindah ke alamat lain. Coba lagi."
+  },
+  "errorBusy": {
+    "message": "Penangkapan halaman ini sedang berjalan. Tunggu sampai screenshot-nya terbuka."
+  },
+  "errorFailed": {
+    "message": "Penangkapan gagal. Coba lagi."
+  }
+}

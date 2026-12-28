@@ -1,0 +1,126 @@
+{
+  "extName": {
+    "message": "Visual Kreasi Full Page Screenshot: private, no tracking"
+  },
+  "extShortName": {
+    "message": "Full Page Screenshot"
+  },
+  "extTitle": {
+    "message": "Visual Kreasi Full Page Screenshot",
+    "description": "Product name shown in page headers."
+  },
+  "extDescription": {
+    "message": "Capture a whole web page as PNG with one click. No network access, no tracking: the picture never leaves your browser."
+  },
+  "actionTitle": {
+    "message": "Capture the whole page (Visual Kreasi Full Page Screenshot)",
+    "description": "Tooltip of the toolbar icon."
+  },
+  "resultReady": {
+    "message": "Screenshot ready"
+  },
+  "resultSize": {
+    "message": "$WIDTH$ × $HEIGHT$ pixels",
+    "placeholders": {
+      "width": {
+        "content": "$1",
+        "example": "2560"
+      },
+      "height": {
+        "content": "$2",
+        "example": "14800"
+      }
+    }
+  },
+  "resultParts": {
+    "message": "The page is taller than one picture can be, so it is saved as $COUNT$ pictures, from top to bottom.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "resultTruncated": {
+    "message": "The page is longer than $LIMIT$ pixels (CSS). Only its top $LIMIT$ pixels were captured.",
+    "placeholders": {
+      "limit": {
+        "content": "$1",
+        "example": "40,000"
+      }
+    }
+  },
+  "resultPart": {
+    "message": "Picture $NUMBER$ of $COUNT$",
+    "placeholders": {
+      "number": {
+        "content": "$1",
+        "example": "1"
+      },
+      "count": {
+        "content": "$2",
+        "example": "3"
+      }
+    }
+  },
+  "resultDownload": {
+    "message": "Download PNG"
+  },
+  "resultDownloadAll": {
+    "message": "Download all pictures"
+  },
+  "resultCopy": {
+    "message": "Copy image"
+  },
+  "resultCopied": {
+    "message": "Copied. You can paste the image now."
+  },
+  "resultCopyFailed": {
+    "message": "The image could not be copied. Use Download PNG instead."
+  },
+  "resultPrivacy": {
+    "message": "This screenshot exists only in this tab. Nothing was uploaded. Closing or reloading the tab discards it."
+  },
+  "resultGoneTitle": {
+    "message": "Screenshot not available"
+  },
+  "resultGone": {
+    "message": "A screenshot is kept only until its tab opens, so it is gone after a reload. Capture the page again with the toolbar icon."
+  },
+  "resultErrorTitle": {
+    "message": "No screenshot"
+  },
+  "resultDetail": {
+    "message": "Browser message: $TEXT$",
+    "placeholders": {
+      "text": {
+        "content": "$1",
+        "example": "Cannot access contents of the page."
+      }
+    }
+  },
+  "errorRestricted": {
+    "message": "This page can't be captured. Browsers do not let extensions capture browser pages (such as settings or the new tab page), extension pages or the extension store."
+  },
+  "errorBlocked": {
+    "message": "This page could not be captured. If it was still loading, wait until it has loaded and try again. Browsers also block extensions on some websites, such as the extension store."
+  },
+  "errorSwitched": {
+    "message": "The capture stopped because another tab came to the front. Keep the page in front until the screenshot opens, then try again."
+  },
+  "errorResized": {
+    "message": "The capture stopped because the window or the page area changed size. Try again without resizing the window."
+  },
+  "errorPinchZoom": {
+    "message": "The page is zoomed in with a pinch or trackpad gesture. Zoom back out and try again."
+  },
+  "errorNavigated": {
+    "message": "The capture stopped because the page was reloaded or went to another address. Try again."
+  },
+  "errorBusy": {
+    "message": "A capture of this page is already running. Wait until its screenshot opens."
+  },
+  "errorFailed": {
+    "message": "The capture failed. Try again."
+  }
+}
