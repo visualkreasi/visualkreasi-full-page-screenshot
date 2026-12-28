@@ -42,7 +42,11 @@ cpSync(SOURCE, unchanged, { recursive: true });
 const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8'));
 manifest.host_permissions = ['<all_urls>'];
 writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest));
-writeFileSync(join(extension, 'background.js'), readFileSync(join(extension, 'background.js'), 'utf8') + '\nglobalThis.testStart = start;\n');
+// testCreateFailures: the next n chrome.tabs.create calls fail with the error the browser gives
+// while the user holds the mouse on the tab strip (seen in Brave 159).
+writeFileSync(join(extension, 'background.js'), readFileSync(join(extension, 'background.js'), 'utf8') + '\nglobalThis.testStart = start;\n'
+  + 'globalThis.testCreateFailures = 0;\nconst testRealCreate = chrome.tabs.create.bind(chrome.tabs);\n'
+  + 'chrome.tabs.create = function (properties) { if (globalThis.testCreateFailures > 0) { globalThis.testCreateFailures -= 1; return Promise.reject(new Error("Tabs cannot be edited right now (user may be dragging a tab).")); } return testRealCreate(properties); };\n');
 // Headless Brave ignores --lang, so Indonesian is tested with a copy of the test extension
 // that has only _locales/id.
 cpSync(extension, indonesian, { recursive: true });
@@ -1000,6 +1004,20 @@ try {
         });
         check('minimized window after ' + delay + ' ms: page restored', function () { assert.deepEqual(after, before); });
         await closeTarget(cdp, target.targetId);
+        await closeTarget(cdp, page.targetId);
+      }
+
+      // ---- The browser refuses to open the result tab for a while (mouse held on the tab strip) ----
+      {
+        const page = await openPage(cdp, url('/short'));
+        await evaluate(cdp, worker.session, 'globalThis.testCreateFailures = 5');
+        const result = await captureAndOpen(cdp, worker, url('/short'));
+        const left = await evaluate(cdp, worker.session, 'globalThis.testCreateFailures');
+        check('result tab refused 5 times (tab strip busy): it opens on a later attempt with the screenshot', function () {
+          assert.equal(left, 0);
+          assert.equal(result.state, 'ready');
+        });
+        await closeTarget(cdp, result.targetId);
         await closeTarget(cdp, page.targetId);
       }
 
